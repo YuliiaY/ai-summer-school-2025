@@ -1,0 +1,1 @@
+# ai-summer-school-2025
