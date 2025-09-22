@@ -1,12 +1,15 @@
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from icalendar import Calendar, Event
+from langchain_core.messages import HumanMessage
+from langchain_openai import ChatOpenAI
+from langchain_tavily import TavilySearch
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.prebuilt import create_react_agent
 
-# from langchain_core.tools import tool
 
-
-# @tool
 def schedule_an_appointment(description: str, date: datetime, duration: float, location: str) -> str:
     """Schedule an appointment in the user's calendar.
 
@@ -56,24 +59,39 @@ def test_schedule_an_appointment() -> None:
     assert f"{description.replace(' ', '_')}.ics" in result
 
 
-# # Tool schema for manual tool binding
-# SCHEDULE_APPOINTMENT_TOOL_SCHEMA = {
-#     "type": "function",
-#     "function": {
-#         "name": "schedule_an_appointment",
-#         "description": "Schedule an appointment in the user's calendar. The date should be provided in UTC.",
-#         "parameters": {
-#             "type": "object",
-#             "properties": {
-#                 "description": {"type": "string", "description": "A brief description of the appointment."},
-#                 "date": {"type": "string", "format": "date-time", "description": "The date and time of the appointment in ISO format (UTC)."},
-#                 "duration": {"type": "number", "description": "Duration of the appointment in hours."},
-#                 "location": {"type": "string", "description": "Location of the appointment."},
-#             },
-#             "required": ["description", "date", "duration", "location"],
-#         },
-#     },
-# }
+def search_engine_tool(query: str) -> str:
+    # Tool
+    search_tool = TavilySearch(max_results=3)
+
+    # Model
+    llm = ChatOpenAI(
+        model="openai/gpt-oss-120b:free",  # openai/gpt-4o-mini
+        api_key=os.getenv("OPENROUTER_API_KEY"),
+        base_url="https://openrouter.ai/api/v1",
+        temperature=0,
+    )
+    # Optional: peristent Memory
+    memory = MemorySaver()
+    agent = create_react_agent(llm, tools=[search_tool], checkpointer=memory)
+
+    state = {"messages": [HumanMessage(content=query)]}
+
+    config = {"configurable": {"thread_id": "ai-news-thread-001"}}
+
+    result = agent.invoke(state, config=config)
+
+    last_msg = result["messages"][-1]
+    try:
+        last_msg.pretty_print()
+    except Exception:
+        print(getattr(last_msg, "content", last_msg))
+
+
+def test_search_engine_tool() -> None:
+    query = "What are the latest advancements in AI for 2024?"
+    search_engine_tool(query)
+
 
 if __name__ == "__main__":
-    test_schedule_an_appointment()
+    # test_schedule_an_appointment()
+    test_search_engine_tool()
