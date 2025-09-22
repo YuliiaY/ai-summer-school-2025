@@ -15,7 +15,7 @@ from langchain_openai import ChatOpenAI
 load_dotenv()
 
 OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
-DEFAULT_OPENROUTER_MODEL = "openrouter/sonoma-sky-alpha"
+DEFAULT_OPENROUTER_MODEL = "deepseek/deepseek-chat-v3.1:free"
 
 
 def _build_default_headers() -> Dict[str, str]:
@@ -42,9 +42,7 @@ def build_openrouter_chat_model(
 
     api_key = os.getenv("OPENROUTER_API_KEY")
     if not api_key:
-        raise RuntimeError(
-            "OPENROUTER_API_KEY is not set. See `.env.example` for details."
-        )
+        raise RuntimeError("OPENROUTER_API_KEY is not set. See `.env.example` for details.")
 
     headers = _build_default_headers()
 

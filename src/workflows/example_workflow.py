@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import datetime
 from typing import Any, Iterable, Sequence
 
 from langchain_core.messages import AIMessage, AnyMessage, BaseMessage, HumanMessage
 from langchain_core.runnables import Runnable
+from langchain_core.tools import StructuredTool
 from langgraph.graph import END, StateGraph
+from langgraph.prebuilt import ToolNode
 
 from llm.openrouter import build_openrouter_chat_model
+from utils.tools import schedule_an_appointment
 
-from ..utils.tools import schedule_an_appointment
 from .state import WorkflowState
 
 logger = logging.getLogger(__name__)
@@ -74,8 +77,13 @@ def build_chat_workflow(llm: Runnable | None = None) -> Any:
 
     llm_component: Runnable = llm or _try_build_default_llm()
 
-    # bindings for possible tool calls
-    tools = [schedule_an_appointment]
+    schedule_an_appointment_tool = StructuredTool.from_function(
+        schedule_an_appointment,
+        name="schedule_an_appointment",
+        description="Schedule an appointment in the user's calendar. The date should be provided in UTC format (e.g., '2025-09-24 15:00:00').",
+    )
+
+    tools = [schedule_an_appointment_tool]
     if tools and hasattr(llm_component, "bind_tools"):
         llm_component = llm_component.bind_tools(tools)
         logger.info(f"Configured {len(tools)} tool(s) for LLM")
@@ -84,6 +92,8 @@ def build_chat_workflow(llm: Runnable | None = None) -> Any:
             logger.info("No tools configured; LLM will operate without tool calls.")
         else:
             logger.warning("LLM does not support tool binding; operating without tools.")
+
+    tool_node = ToolNode(tools)
 
     async def generate_reply(state: WorkflowState) -> WorkflowState:
         messages = state.get("messages", [])
@@ -103,8 +113,22 @@ def build_chat_workflow(llm: Runnable | None = None) -> Any:
     # clarification_agent = ClarificationAgent()
     graph = StateGraph(WorkflowState)
     graph.add_node("model", generate_reply)
+    graph.add_node("tools", tool_node)
     # graph.add_node("clarify", clarification_agent.run)  # Placeholder for future use
     graph.set_entry_point("model")
+    graph.add_conditional_edges(
+        "model",
+        should_continue,
+        {"tools": "tools", "end": END},
+    )
+    graph.add_edge("tools", "model")
     graph.add_edge("model", END)
 
     return graph.compile()
+
+
+def should_continue(state: WorkflowState) -> str:
+    last_message = state["messages"][-1]
+    if last_message.tool_calls:
+        return "tools"
+    return "end"
