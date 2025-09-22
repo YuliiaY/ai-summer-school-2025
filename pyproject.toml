@@ -1,33 +1,25 @@
 [project]
-name = "multi-agent-lab"
+name = "summerschool-2025"
 version = "0.1.0"
-description = "Project template for a multi-agent AI system used in the summer school lab."
+description = "Summerschool 2025 labs with FastAPI backend and Streamlit UI"
 readme = "README.md"
-requires-python = ">=3.11"
-authors = [
-  { name = "Summer School Team" }
-]
+requires-python = ">=3.12"
 dependencies = [
+    "uvicorn[standard]>=0.30",
     "chainlit>=2.8.0",
     "langchain>=0.3.27",
+    "langchain-community[pypdf]>=0.3.29",
+    "langchain-qdrant>=0.2.1",
     "langchain-openai",
     "langgraph>=0.6.7",
-    "openai>=1.108.0",
-    "pydantic>=2.11.9",
+    "openai>=1.106.0",
+    "pydantic>=2.7",
+    "pypdf>=6.0.0",
     "python-dotenv>=1.1.1",
+    "langchain-huggingface>=0.3.1",
+    "sentence-transformers>=5.1.0",
 ]
 
-[tool.pytest.ini_options]
-pythonpath = ["src"]
-testpaths = ["tests"]
-addopts = "-ra"
+[tool.uv]
+package = false
 
-[build-system]
-requires = ["setuptools>=68.0"]
-build-backend = "setuptools.build_meta"
-
-[dependency-groups]
-dev = [
-    "pytest>=8.4.2",
-    "pytest-asyncio>=1.2.0",
-]

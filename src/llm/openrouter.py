@@ -15,7 +15,7 @@ from langchain_openai import ChatOpenAI
 load_dotenv()
 
 OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
-DEFAULT_OPENROUTER_MODEL = "openrouter/sonoma-sky-alpha"
+DEFAULT_OPENROUTER_MODEL = "mistralai/mistral-small-3.2-24b-instruct:free"
 
 
 def _build_default_headers() -> Dict[str, str]:
