@@ -20,7 +20,7 @@ def schedule_an_appointment(description: str, date: datetime, duration: float, l
     Returns:
         A confirmation message indicating the appointment has been scheduled.
     """
-    print(f"Tool called")
+    print(f"Calendar tool called")
     # Create calendar
     cal = Calendar()
     cal.add("prodid", "-//AI Calendar//mxm.dk//")
@@ -42,7 +42,7 @@ def schedule_an_appointment(description: str, date: datetime, duration: float, l
     calendar_path = Path(f"{description.replace(' ', '_')}.ics")
     with open(calendar_path, "wb") as f:
         f.write(cal.to_ical())
-    print(f"Tool finished")
+    print(f"Calendar tool finished")
     return f"Appointment scheduled: '{description}' on {date.strftime('%Y-%m-%d %H:%M')}. ICS file created: {calendar_path.resolve()}"
 
 
