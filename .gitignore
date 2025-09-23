@@ -15,7 +15,7 @@ build/
 !.env.example
 .python-version
 .uv/
-uv.lock
+# uv.lock
 
 # IDE & editor settings
 .vscode/
